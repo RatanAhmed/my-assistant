@@ -1,8 +1,7 @@
 package com.example.myassistant;
 
+import android.content.Intent;
 import android.os.Bundle;
-
-import com.google.android.material.snackbar.Snackbar;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -61,6 +60,11 @@ public class MainActivity extends AppCompatActivity {
                 public void onResponse(Call<LoginResponse> call, Response<LoginResponse> response) {
                     if (response.isSuccessful() && response.body() != null) {
                         loginLabel.setText("✅ " + response.body().getMessage());
+                        Intent intent = new Intent(MainActivity.this, TaskActivity.class);
+                        startActivity(intent);
+
+                        // Optional: finish current login activity so user can’t go back
+                        finish();
                     } else {
                         loginLabel.setText("❌ Login failed");
                     }

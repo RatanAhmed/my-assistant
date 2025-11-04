@@ -2,13 +2,14 @@ package com.example.myassistant.api;
 
 import java.security.cert.CertificateException;
 import javax.net.ssl.*;
-        import okhttp3.OkHttpClient;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
 import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class RetrofitClient {
-    private static final String BASE_URL = "https://employee.oep.gov.bd/api/v1/employee/";
+    private static final String BASE_URL = "http://192.168.0.232:8000/api/v1/";
     private static Retrofit retrofit;
 
     public static Retrofit getInstance() {
@@ -33,6 +34,12 @@ public class RetrofitClient {
                 OkHttpClient client = new OkHttpClient.Builder()
                         .sslSocketFactory(sslSocketFactory, (X509TrustManager) trustAllCerts[0])
                         .hostnameVerifier((hostname, session) -> true)
+                        .addInterceptor(chain -> {
+                            Request request = chain.request().newBuilder()
+                                    .addHeader("Accept", "application/json")
+                                    .build();
+                            return chain.proceed(request);
+                        })
                         .addInterceptor(logging)
                         .build();
 
