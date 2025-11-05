@@ -1,6 +1,7 @@
 package com.example.myassistant;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -16,12 +17,14 @@ import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 
 import com.example.myassistant.databinding.ActivityMainBinding;
+import com.google.gson.Gson;
 
 import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -37,42 +40,53 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_registration);
 
-        TextView loginLabel = findViewById(R.id.loginLabel);
+        TextView statusLabel = findViewById(R.id.loginLabel);
         EditText emailInput = findViewById(R.id.email);
         EditText passwordInput = findViewById(R.id.password);
         Button loginButton = findViewById(R.id.loginButton);
 
         loginButton.setOnClickListener(v -> {
-            String email = emailInput.getText().toString();
-            String password = passwordInput.getText().toString();
-            loginLabel.setText("Email: " + email + ", Password: " + password);
+            String email = emailInput.getText().toString().trim();
+            String password = passwordInput.getText().toString().trim();
 
             if (email.isEmpty() || password.isEmpty()) {
-                loginLabel.setText("Please fill all fields");
+                statusLabel.setText("⚠️ Please fill all fields");
                 return;
             }
 
-            ApiService api = RetrofitClient.getInstance().create(ApiService.class);
+            ApiService api = RetrofitClient.getInstance(null).create(ApiService.class);
             LoginRequest request = new LoginRequest(email, password);
 
             api.login(request).enqueue(new Callback<LoginResponse>() {
                 @Override
                 public void onResponse(Call<LoginResponse> call, Response<LoginResponse> response) {
                     if (response.isSuccessful() && response.body() != null) {
-                        loginLabel.setText("✅ " + response.body().getMessage());
+                        LoginResponse loginResponse = response.body();
+                        statusLabel.setText("✅ Login success");
+
+                        // Save token and user info
+                        SharedPreferences prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE);
+                        SharedPreferences.Editor editor = prefs.edit();
+                        editor.putString("token", loginResponse.getToken());
+
+                        Gson gson = new Gson();
+                        String userJson = gson.toJson(loginResponse.getUser());
+                        editor.putString("user", userJson);
+                        editor.apply();
+
+                        // Go to next screen
                         Intent intent = new Intent(MainActivity.this, TaskActivity.class);
                         startActivity(intent);
-
-                        // Optional: finish current login activity so user can’t go back
-                        finish();
+                        finish(); // Prevent going back to login
                     } else {
-                        loginLabel.setText("❌ Login failed");
+                        statusLabel.setText("❌ Login failed. Check credentials.");
                     }
                 }
 
                 @Override
                 public void onFailure(Call<LoginResponse> call, Throwable t) {
-                    loginLabel.setText("⚠️ Network error: " + t.getMessage());
+                    statusLabel.setText("⚠️ Network error: " + t.getMessage());
+                    Toast.makeText(MainActivity.this, "Network error", Toast.LENGTH_SHORT).show();
                 }
             });
         });
