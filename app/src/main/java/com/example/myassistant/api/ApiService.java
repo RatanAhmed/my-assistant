@@ -3,6 +3,7 @@ package com.example.myassistant.api;
 import com.example.myassistant.model.LoginRequest;
 import com.example.myassistant.model.LoginResponse;
 import com.example.myassistant.model.Task;
+import com.example.myassistant.model.TaskResponse;
 import com.example.myassistant.utils.Constants;
 
 import java.util.List;
@@ -17,5 +18,5 @@ public interface ApiService {
     Call<LoginResponse> login(@Body LoginRequest request);
 
     @GET(Constants.TASKS_ENDPOINT)
-    Call<List<Task>> getTasks();
+    Call<TaskResponse> getTasks();
 }
